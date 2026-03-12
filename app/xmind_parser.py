@@ -6,6 +6,7 @@ XMind 思维导图解析器
 import xmind
 import os
 from typing import Dict, Any, List, Optional
+from app.color_utils import rgb_to_hex
 
 
 class XMindParser:
@@ -94,15 +95,63 @@ class XMindParser:
         """
         style = {}
         
-        # TODO: 后续实现具体样式提取
-        # 预留接口，支持提取：
-        # - fillColor: 填充颜色
-        # - fontColor: 字体颜色
-        # - fontSize: 字体大小
-        # - borderWidth: 边框宽度
-        # - borderColor: 边框颜色
+        try:
+            # 尝试获取样式信息
+            # 注意：不同版本的 xmind 库 API 可能不同
+            
+            # 获取填充颜色
+            fill_color = getattr(topic, 'getFillColor', lambda: None)()
+            if fill_color:
+                style["fillColor"] = self._normalize_color_value(fill_color)
+            
+            # 获取字体颜色
+            font_color = getattr(topic, 'getFontColor', lambda: None)()
+            if font_color:
+                style["fontColor"] = self._normalize_color_value(font_color)
+            
+            # 获取字体大小
+            font_size = getattr(topic, 'getFontSize', lambda: None)()
+            if font_size:
+                style["fontSize"] = font_size
+            
+            # 获取边框颜色
+            border_color = getattr(topic, 'getBorderColor', lambda: None)()
+            if border_color:
+                style["borderColor"] = self._normalize_color_value(border_color)
+            
+            # 获取边框宽度
+            border_width = getattr(topic, 'getBorderWidth', lambda: None)()
+            if border_width:
+                style["borderWidth"] = border_width
+                
+        except Exception:
+            # 如果无法提取样式，返回空字典
+            pass
         
         return style
+    
+    def _normalize_color_value(self, color_value) -> str:
+        """
+        标准化颜色值为 #RRGGBB 格式
+        
+        Args:
+            color_value: 可能是 RGB 元组、整数或其他格式
+            
+        Returns:
+            #RRGGBB 格式字符串
+        """
+        if isinstance(color_value, str):
+            return color_value if color_value.startswith('#') else f"#{color_value}"
+        elif isinstance(color_value, (tuple, list)) and len(color_value) >= 3:
+            return rgb_to_hex(int(color_value[0]), int(color_value[1]), int(color_value[2]))
+        elif isinstance(color_value, int):
+            # 如果是整数，尝试解析为 RGB
+            r = (color_value >> 16) & 0xFF
+            g = (color_value >> 8) & 0xFF
+            b = color_value & 0xFF
+            return rgb_to_hex(r, g, b)
+        
+        return "#000000"
     
     def parse_to_json(self, filepath: str, indent: int = 2) -> str:
         """
