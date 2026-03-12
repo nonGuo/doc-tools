@@ -7,7 +7,9 @@ from flask import Flask, jsonify, request, send_file
 from typing import Dict
 import os
 import tempfile
+import json
 from app.xmind_generator import generate_xmind, XMindGenerator
+from app.xmind_parser import parse_xmind, parse_xmind_to_json, XMindParser
 
 app = Flask(__name__)
 
@@ -43,7 +45,7 @@ def health():
 def parse_document():
     """
     文档解析接口
-    支持：PDF, DOCX, XLSX, TXT 等格式
+    支持：PDF, DOCX, XLSX, TXT, XMind 等格式
     """
     if 'file' not in request.files:
         return jsonify({'error': '请上传文件'}), 400
@@ -52,11 +54,84 @@ def parse_document():
     if file.filename == '':
         return jsonify({'error': '文件名为空'}), 400
     
-    # TODO: 实现文档解析逻辑
+    # 根据文件类型选择解析器
+    filename = file.filename.lower()
+    
+    if filename.endswith('.xmind'):
+        return parse_xmind_file(file)
+    
     return jsonify({
         'message': '解析功能开发中',
-        'filename': file.filename
+        'filename': file.filename,
+        'supported': ['xmind']
     })
+
+
+def parse_xmind_file(file) -> tuple:
+    """
+    解析 XMind 文件
+    
+    返回格式与生成入参一致：
+    {
+        "title": "中心主题",
+        "note": "...",
+        "style": {...},
+        "children": [...]
+    }
+    """
+    try:
+        # 保存到临时文件
+        import tempfile
+        temp_path = tempfile.mktemp(suffix='.xmind')
+        file.save(temp_path)
+        
+        # 解析
+        tree = parse_xmind(temp_path)
+        
+        # 清理临时文件
+        os.remove(temp_path)
+        
+        return jsonify({
+            'message': '解析成功',
+            'filename': file.filename,
+            'data': tree
+        })
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/parse/xmind', methods=['POST'])
+def parse_xmind_direct():
+    """
+    XMind 解析快捷接口
+    上传 XMind 文件，返回标准树状结构 JSON
+    """
+    if 'file' not in request.files:
+        return jsonify({'error': '请上传 XMind 文件'}), 400
+    
+    file = request.files['file']
+    if not file.filename.lower().endswith('.xmind'):
+        return jsonify({'error': '请上传 .xmind 格式文件'}), 400
+    
+    try:
+        import tempfile
+        temp_path = tempfile.mktemp(suffix='.xmind')
+        file.save(temp_path)
+        
+        # 返回 JSON 字符串
+        json_str = parse_xmind_to_json(temp_path)
+        
+        os.remove(temp_path)
+        
+        return jsonify({
+            'message': '解析成功',
+            'filename': file.filename,
+            'data': json.loads(json_str)
+        })
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 
 @app.route('/api/generate', methods=['POST'])
