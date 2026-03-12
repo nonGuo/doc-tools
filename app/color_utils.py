@@ -245,6 +245,28 @@ def validate_style(style: Dict) -> Tuple[bool, Optional[str]]:
         except (ValueError, TypeError):
             return False, "fontSize 必须是整数"
     
+    # 验证字体粗细
+    if "fontWeight" in style:
+        weight = style["fontWeight"]
+        valid_weights = ["normal", "bold", "bolder", "lighter", 100, 200, 300, 400, 500, 600, 700, 800, 900]
+        if weight not in valid_weights and not (isinstance(weight, int) and 100 <= weight <= 900):
+            return False, f"fontWeight 必须是 normal/bold/bolder/lighter 或 100-900 的数字"
+    
+    # 验证字体家族
+    if "fontFamily" in style:
+        if not isinstance(style["fontFamily"], str):
+            return False, "fontFamily 必须是字符串"
+    
+    # 验证字体风格
+    if "fontStyle" in style:
+        if style["fontStyle"] not in ["normal", "italic", "oblique"]:
+            return False, "fontStyle 必须是 normal/italic/oblique"
+    
+    # 验证文本对齐
+    if "textAlign" in style:
+        if style["textAlign"] not in ["left", "center", "right", "justify"]:
+            return False, "textAlign 必须是 left/center/right/justify"
+    
     # 验证边框宽度
     if "borderWidth" in style:
         try:
@@ -255,6 +277,48 @@ def validate_style(style: Dict) -> Tuple[bool, Optional[str]]:
             return False, "borderWidth 必须是整数"
     
     return True, None
+
+
+# ============== 字体相关预设 ==============
+
+# 字体家族预设
+FONT_FAMILIES = {
+    "default": "Arial, Helvetica, sans-serif",
+    "serif": "Georgia, 'Times New Roman', serif",
+    "sans": "Arial, 'Helvetica Neue', sans-serif",
+    "mono": "'Courier New', Courier, monospace",
+    "handwriting": "'Comic Sans MS', cursive",
+    "chinese": "'Microsoft YaHei', 'SimHei', sans-serif",
+    "english": "Arial, Helvetica, sans-serif",
+}
+
+# 字号预设 (单位：pt)
+FONT_SIZES = {
+    "xs": 10,
+    "sm": 12,
+    "md": 14,
+    "lg": 16,
+    "xl": 18,
+    "xxl": 24,
+    "title": 28,
+    "heading": 32,
+}
+
+# 字体粗细预设
+FONT_WEIGHTS = {
+    "thin": 100,
+    "light": 300,
+    "normal": 400,
+    "regular": 400,
+    "medium": 500,
+    "semibold": 600,
+    "bold": 700,
+    "extrabold": 800,
+    "black": 900,
+}
+
+# 文本对齐预设
+TEXT_ALIGNS = ["left", "center", "right", "justify"]
 
 
 # ============== 预设样式模板 ==============
@@ -275,35 +339,65 @@ def get_preset_style(name: str) -> Dict:
             "fontColor": "#333333",
             "borderColor": "#CCCCCC",
             "borderWidth": 1,
-            "fontSize": 12
+            "fontSize": 12,
+            "fontWeight": "normal"
         },
         "highlight": {
             "fillColor": "#FFD700",
             "fontColor": "#000000",
             "borderColor": "#FFA500",
             "borderWidth": 2,
-            "fontSize": 14
+            "fontSize": 16,
+            "fontWeight": "bold"
         },
         "warning": {
             "fillColor": "#FF6B6B",
             "fontColor": "#FFFFFF",
             "borderColor": "#CC5555",
             "borderWidth": 2,
-            "fontSize": 12
+            "fontSize": 14,
+            "fontWeight": "bold"
         },
         "info": {
             "fillColor": "#4ECDC4",
             "fontColor": "#FFFFFF",
             "borderColor": "#3DBDB5",
             "borderWidth": 2,
-            "fontSize": 12
+            "fontSize": 14,
+            "fontWeight": "normal"
         },
         "success": {
             "fillColor": "#98D8C8",
             "fontColor": "#1B4332",
             "borderColor": "#7FC8B8",
             "borderWidth": 2,
-            "fontSize": 12
+            "fontSize": 14,
+            "fontWeight": "normal"
+        },
+        "title": {
+            "fillColor": "#2E86AB",
+            "fontColor": "#FFFFFF",
+            "borderColor": "#1A5C7A",
+            "borderWidth": 3,
+            "fontSize": 24,
+            "fontWeight": "bold"
+        },
+        "subtitle": {
+            "fillColor": "#A23B72",
+            "fontColor": "#FFFFFF",
+            "borderColor": "#7A2A55",
+            "borderWidth": 2,
+            "fontSize": 18,
+            "fontWeight": "bold"
+        },
+        "emphasis": {
+            "fillColor": "#F18F01",
+            "fontColor": "#FFFFFF",
+            "borderColor": "#C97701",
+            "borderWidth": 2,
+            "fontSize": 14,
+            "fontWeight": "bold",
+            "fontStyle": "italic"
         },
     }
     
@@ -328,3 +422,48 @@ def get_palette(name: str) -> Dict[str, str]:
     }
     
     return palettes.get(name, BUSINESS_PALETTE)
+
+
+def get_font_family(name: str) -> str:
+    """
+    获取字体家族
+    
+    Args:
+        name: 字体名称或预设名
+        
+    Returns:
+        字体家族字符串
+    """
+    if name in FONT_FAMILIES:
+        return FONT_FAMILIES[name]
+    return name
+
+
+def get_font_size(name: str) -> int:
+    """
+    获取字体大小
+    
+    Args:
+        name: 预设名 (xs/sm/md/lg/xl/xxl/title/heading) 或直接数字
+        
+    Returns:
+        字体大小 (pt)
+    """
+    if isinstance(name, (int, float)):
+        return max(8, min(72, int(name)))
+    return FONT_SIZES.get(name, 12)
+
+
+def get_font_weight(name: str) -> int:
+    """
+    获取字体粗细值
+    
+    Args:
+        name: 预设名 (thin/light/normal/bold 等) 或直接数字
+        
+    Returns:
+        字体粗细 (100-900)
+    """
+    if isinstance(name, int):
+        return max(100, min(900, name))
+    return FONT_WEIGHTS.get(name, 400)

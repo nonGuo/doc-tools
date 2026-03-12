@@ -7,7 +7,14 @@ import xmind
 import os
 import tempfile
 from typing import Optional, Dict, Any, List
-from app.color_utils import normalize_color, validate_style, get_preset_style
+from app.color_utils import (
+    normalize_color, 
+    validate_style, 
+    get_preset_style,
+    get_font_family,
+    get_font_size,
+    get_font_weight
+)
 
 
 class XMindGenerator:
@@ -111,7 +118,11 @@ class XMindGenerator:
         Args:
             topic: XMind 主题对象
             style: 样式字典
-                  支持：fillColor, fontColor, borderColor, borderWidth, fontSize
+                  支持：
+                  - 颜色：fillColor, fontColor, borderColor
+                  - 字体：fontSize, fontWeight, fontFamily, fontStyle
+                  - 边框：borderWidth
+                  - 文本：textAlign
         """
         if not style:
             return
@@ -121,26 +132,21 @@ class XMindGenerator:
         if not is_valid:
             raise ValueError(f"样式无效：{error}")
         
+        # ============== 颜色样式 ==============
+        
         # 应用填充颜色
         if "fillColor" in style:
             color = normalize_color(style["fillColor"])
             try:
                 topic.setStyle("fill-color", color)
             except Exception:
-                pass  # 如果 XMind 库不支持，忽略
+                pass
         
         # 应用字体颜色
         if "fontColor" in style:
             color = normalize_color(style["fontColor"])
             try:
                 topic.setStyle("font-color", color)
-            except Exception:
-                pass
-        
-        # 应用字体大小
-        if "fontSize" in style:
-            try:
-                topic.setStyle("font-size", int(style["fontSize"]))
             except Exception:
                 pass
         
@@ -151,6 +157,50 @@ class XMindGenerator:
                 topic.setStyle("border-color", color)
             except Exception:
                 pass
+        
+        # ============== 字体样式 ==============
+        
+        # 应用字体大小
+        if "fontSize" in style:
+            size = get_font_size(style["fontSize"])
+            try:
+                topic.setStyle("font-size", size)
+            except Exception:
+                pass
+        
+        # 应用字体粗细
+        if "fontWeight" in style:
+            weight = get_font_weight(style["fontWeight"])
+            try:
+                topic.setStyle("font-weight", weight)
+            except Exception:
+                pass
+        
+        # 应用字体家族
+        if "fontFamily" in style:
+            family = get_font_family(style["fontFamily"])
+            try:
+                topic.setStyle("font-family", family)
+            except Exception:
+                pass
+        
+        # 应用字体风格
+        if "fontStyle" in style:
+            try:
+                topic.setStyle("font-style", style["fontStyle"])
+            except Exception:
+                pass
+        
+        # ============== 文本样式 ==============
+        
+        # 应用文本对齐
+        if "textAlign" in style:
+            try:
+                topic.setStyle("text-align", style["textAlign"])
+            except Exception:
+                pass
+        
+        # ============== 边框样式 ==============
         
         # 应用边框宽度
         if "borderWidth" in style:

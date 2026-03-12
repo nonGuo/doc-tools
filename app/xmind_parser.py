@@ -6,7 +6,7 @@ XMind 思维导图解析器
 import xmind
 import os
 from typing import Dict, Any, List, Optional
-from app.color_utils import rgb_to_hex
+from app.color_utils import rgb_to_hex, FONT_WEIGHTS
 
 
 class XMindParser:
@@ -99,6 +99,8 @@ class XMindParser:
             # 尝试获取样式信息
             # 注意：不同版本的 xmind 库 API 可能不同
             
+            # ============== 颜色样式 ==============
+            
             # 获取填充颜色
             fill_color = getattr(topic, 'getFillColor', lambda: None)()
             if fill_color:
@@ -109,15 +111,41 @@ class XMindParser:
             if font_color:
                 style["fontColor"] = self._normalize_color_value(font_color)
             
+            # 获取边框颜色
+            border_color = getattr(topic, 'getBorderColor', lambda: None)()
+            if border_color:
+                style["borderColor"] = self._normalize_color_value(border_color)
+            
+            # ============== 字体样式 ==============
+            
             # 获取字体大小
             font_size = getattr(topic, 'getFontSize', lambda: None)()
             if font_size:
                 style["fontSize"] = font_size
             
-            # 获取边框颜色
-            border_color = getattr(topic, 'getBorderColor', lambda: None)()
-            if border_color:
-                style["borderColor"] = self._normalize_color_value(border_color)
+            # 获取字体粗细
+            font_weight = getattr(topic, 'getFontWeight', lambda: None)()
+            if font_weight:
+                style["fontWeight"] = self._normalize_weight_value(font_weight)
+            
+            # 获取字体家族
+            font_family = getattr(topic, 'getFontFamily', lambda: None)()
+            if font_family:
+                style["fontFamily"] = font_family
+            
+            # 获取字体风格
+            font_style = getattr(topic, 'getFontStyle', lambda: None)()
+            if font_style:
+                style["fontStyle"] = font_style
+            
+            # ============== 文本样式 ==============
+            
+            # 获取文本对齐
+            text_align = getattr(topic, 'getTextAlign', lambda: None)()
+            if text_align:
+                style["textAlign"] = text_align
+            
+            # ============== 边框样式 ==============
             
             # 获取边框宽度
             border_width = getattr(topic, 'getBorderWidth', lambda: None)()
@@ -129,6 +157,28 @@ class XMindParser:
             pass
         
         return style
+    
+    def _normalize_weight_value(self, weight_value) -> str:
+        """
+        标准化字体粗细值
+        
+        Args:
+            weight_value: 可能是数字或字符串
+            
+        Returns:
+            预设名称 (normal/bold 等) 或数字
+        """
+        # 如果是数字，尝试匹配预设名称
+        if isinstance(weight_value, (int, float)):
+            weight = int(weight_value)
+            # 反向查找预设名称
+            for name, value in FONT_WEIGHTS.items():
+                if value == weight:
+                    return name
+            return weight
+        
+        # 如果是字符串，直接返回
+        return str(weight_value)
     
     def _normalize_color_value(self, color_value) -> str:
         """
