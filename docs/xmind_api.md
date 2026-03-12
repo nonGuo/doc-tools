@@ -1,0 +1,136 @@
+# XMind 生成 API 文档
+
+## 入参设计
+
+### 基础结构
+
+思维导图采用**树状结构**，每个节点包含：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `title` | string | ✅ | 节点标题 |
+| `children` | array | ❌ | 子节点数组 |
+| `note` | string | ❌ | 节点备注 |
+| `style` | object | ❌ | 样式配置（预留扩展） |
+
+### 完整入参示例
+
+```json
+{
+  "title": "项目规划",
+  "note": "2024 年度项目总体规划",
+  "children": [
+    {
+      "title": "需求分析",
+      "note": "收集并分析用户需求",
+      "children": [
+        {
+          "title": "用户调研"
+        },
+        {
+          "title": "竞品分析"
+        }
+      ]
+    },
+    {
+      "title": "开发阶段",
+      "children": [
+        {
+          "title": "前端开发",
+          "children": [
+            {"title": "UI 设计"},
+            {"title": "页面开发"},
+            {"title": "交互优化"}
+          ]
+        },
+        {
+          "title": "后端开发",
+          "children": [
+            {"title": "API 设计"},
+            {"title": "数据库设计"}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "测试上线"
+    }
+  ]
+}
+```
+
+## API 接口
+
+### 1. 通用生成接口
+
+```
+POST /api/generate
+Content-Type: application/json
+
+{
+  "type": "xmind",
+  "output": "my-mindmap.xmind",  // 可选，指定输出文件名
+  "content": {
+    "title": "中心主题",
+    "children": [...]
+  }
+}
+```
+
+### 2. 快捷接口
+
+```
+POST /api/generate/xmind
+Content-Type: application/json
+
+{
+  "title": "中心主题",
+  "children": [...]
+}
+```
+
+## 样式扩展（预留）
+
+后续将支持自定义样式：
+
+```json
+{
+  "title": "重要主题",
+  "style": {
+    "fillColor": "#FFD700",      // 填充颜色
+    "fontColor": "#000000",      // 字体颜色
+    "fontSize": 14,              // 字体大小
+    "borderWidth": 2,            // 边框宽度
+    "borderColor": "#FF0000"     // 边框颜色
+  },
+  "children": [...]
+}
+```
+
+## Python SDK 使用示例
+
+```python
+from app.xmind_generator import generate_xmind, XMindGenerator
+
+# 方式 1: 便捷函数
+tree = {
+    "title": "我的想法",
+    "children": [
+        {"title": "子主题 1"},
+        {"title": "子主题 2"}
+    ]
+}
+filepath = generate_xmind(tree, output_path="output.xmind")
+
+# 方式 2: 类接口（更灵活）
+generator = XMindGenerator()
+generator.build_from_tree(tree)
+generator.save("output.xmind")
+```
+
+## 设计原则
+
+1. **简洁优先**: 基础用法只需 `title` 和 `children`
+2. **渐进增强**: 可选字段不影响基础功能
+3. **向后兼容**: 新增字段不破坏现有调用
+4. **样式预留**: `style` 字段为后续扩展留好接口
