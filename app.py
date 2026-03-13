@@ -10,6 +10,7 @@ import tempfile
 import json
 from app.xmind_generator import generate_xmind, XMindGenerator
 from app.xmind_parser import parse_xmind, parse_xmind_to_json, XMindParser
+from app.docx_parser import parse_docx, parse_docx_to_file, DocxParser
 
 app = Flask(__name__)
 
@@ -60,10 +61,13 @@ def parse_document():
     if filename.endswith('.xmind'):
         return parse_xmind_file(file)
     
+    if filename.endswith('.docx'):
+        return parse_docx_file(file)
+    
     return jsonify({
-        'message': '解析功能开发中',
+        'message': '不支持的文件格式',
         'filename': file.filename,
-        'supported': ['xmind']
+        'supported': ['xmind', 'docx']
     })
 
 
@@ -101,6 +105,39 @@ def parse_xmind_file(file) -> tuple:
         return jsonify({'error': str(e)}), 500
 
 
+def parse_docx_file(file) -> tuple:
+    """
+    解析 DOCX 文件并返回 Markdown
+    
+    Args:
+        file: Flask request 中的文件对象
+        
+    Returns:
+        JSON 响应
+    """
+    try:
+        # 保存到临时文件
+        import tempfile
+        temp_path = tempfile.mktemp(suffix='.docx')
+        file.save(temp_path)
+        
+        # 解析为 Markdown
+        markdown_content = parse_docx(temp_path)
+        
+        # 清理临时文件
+        os.remove(temp_path)
+        
+        return jsonify({
+            'message': '解析成功',
+            'filename': file.filename,
+            'format': 'markdown',
+            'content': markdown_content
+        })
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
 @app.route('/api/parse/xmind', methods=['POST'])
 def parse_xmind_direct():
     """
@@ -128,6 +165,40 @@ def parse_xmind_direct():
             'message': '解析成功',
             'filename': file.filename,
             'data': json.loads(json_str)
+        })
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/parse/docx', methods=['POST'])
+def parse_docx_direct():
+    """
+    DOCX 解析快捷接口
+    上传 DOCX 文件，返回 Markdown 格式
+    """
+    if 'file' not in request.files:
+        return jsonify({'error': '请上传 DOCX 文件'}), 400
+    
+    file = request.files['file']
+    if not file.filename.lower().endswith('.docx'):
+        return jsonify({'error': '请上传 .docx 格式文件'}), 400
+    
+    try:
+        import tempfile
+        temp_path = tempfile.mktemp(suffix='.docx')
+        file.save(temp_path)
+        
+        # 解析为 Markdown
+        markdown_content = parse_docx(temp_path)
+        
+        os.remove(temp_path)
+        
+        return jsonify({
+            'message': '解析成功',
+            'filename': file.filename,
+            'format': 'markdown',
+            'content': markdown_content
         })
     
     except Exception as e:
